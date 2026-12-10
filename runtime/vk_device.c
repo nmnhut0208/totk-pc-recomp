@@ -133,8 +133,22 @@ static void mesa_cache_beside_exe(void) {
     plat_setenv("MESA_SHADER_CACHE_DIR", dir);
 }
 
+// Mesa ships AMD Anti-Lag 2 on RADV as the implicit Vulkan layer VK_LAYER_MESA_anti_lag, which the loader enables only
+// when ENABLE_LAYER_MESA_ANTI_LAG=1 is in the environment at vkCreateInstance. Without it the device never lists
+// VK_AMD_anti_lag and reflex = auto does nothing on RADV. So for auto, off Windows, the variable is set unless the
+// player set it. The layer only adds the extension; create_device enables it for auto on a GPU without Reflex alone.
+static void mesa_antilag_layer(void) {
+#ifndef _WIN32
+    char value[64];
+    if (strcmp(cfg_value("TOTK_REFLEX"), "auto") != 0) return;
+    if (plat_getenv("ENABLE_LAYER_MESA_ANTI_LAG", value, sizeof value)) return;
+    plat_setenv("ENABLE_LAYER_MESA_ANTI_LAG", "1");
+#endif
+}
+
 static int create_instance(void) {
     mesa_cache_beside_exe();
+    mesa_antilag_layer();
     const char *ext[12];
     uint32_t n_ext = (uint32_t)gfx_window_vk_extensions(ext, 7);
     const char *layers[] = {"VK_LAYER_KHRONOS_validation"};
